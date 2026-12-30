@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A friendly guide to Dungeons &amp; Dragons basics for kids ages 8 and up and their families.">
+<title>Dice | D&amp;D Made Easy</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="dice">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="index.html"><span aria-hidden="true">🎲</span> D&amp;D Made Easy</a>
+<nav class="quick" aria-label="Quick links"><a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
+<details class="menu"><summary>All lessons</summary><nav aria-label="All lessons"><ul><li><a href="what-is-dnd.html">What is D&D?</a></li><li><a href="what-you-need.html">What you need</a></li><li><a href="dice.html" aria-current="page">Dice</a></li><li><a href="making-a-character.html">Making a character</a></li><li><a href="ability-scores.html">Ability scores and hero numbers</a></li><li><a href="sample-character.html">Meet Pip, a sample hero</a></li><li><a href="your-turn-and-checks.html">Your turn and checks</a></li><li><a href="combat.html">Combat made simple</a></li><li><a href="healing-and-rest.html">Healing and resting</a></li><li><a href="spells.html">Spells basics</a></li><li><a href="being-the-dm.html">Being the DM</a></li><li><a href="more-heroes.html">More starter heroes</a></li><li><a href="first-adventure.html">Your first adventure: The lost lantern</a></li><li><a href="first-adventure-ending.html">Your first adventure: The cave</a></li><li><a href="character-sheet.html">Make your own character sheet</a></li><li><a href="glossary.html">Glossary</a></li></ul></nav></details>
+</div>
+</header>
+<main id="main">
+<p class="crumbs"><a href="index.html">Home</a> / Lesson 3 of 16</p>
+<h1><span aria-hidden="true">🎲</span> Dice</h1>
+<aside class="summary"><h2>You only need to know this</h2><p>A die is like a coin flip with more sides. The number after the letter d tells you how many sides the die has. You'll roll the 20-sided die, the d20, most of all.</p></aside>
+<article>
+
+<p>Die means one; dice means more than one. Flipping a coin gives you 1 of 2 results. Rolling a die gives you 1 of many. Each number has an equal chance of landing on top.</p>
+
+<div class="dice-grid">
+<div><span class="die">d4</span><p>4 sides: 1 to 4</p></div>
+<div><span class="die">d6</span><p>6 sides: 1 to 6, like a regular board-game die</p></div>
+<div><span class="die">d8</span><p>8 sides: 1 to 8</p></div>
+<div><span class="die">d10</span><p>10 sides: 1 to 10 (the 0 usually means 10)</p></div>
+<div><span class="die">d12</span><p>12 sides: 1 to 12</p></div>
+<div><span class="die">d20</span><p>20 sides: 1 to 20. Use it to see if you succeed.</p></div>
+</div>
+<p>A full set also includes a second ten-sided die marked 00 to 90. Together, the two ten-sided dice can roll a number from 1 to 100, called a <strong>d100</strong>. You won't need it for your first game.</p>
+
+<h2>Reading dice codes</h2>
+<p>Sometimes the game writes a roll as a short code, like <strong>2d6 + 3</strong>.</p>
+<ul>
+<li>The first number, <strong>2</strong>, says how many dice to roll.</li>
+<li><strong>d6</strong> says which kind of die.</li>
+<li><strong>+ 3</strong> says to add 3 to the answer.</li>
+</ul>
+<p>If you roll a 4 and a 2, then 4 + 2 + 3 = <strong>9</strong>. If there's no first number, like in <strong>d20</strong>, roll just one die.</p>
+<p>A number you add to or subtract from a roll is called a <strong>modifier</strong>. If your modifier is −1, take away 1. For example, rolling 7 with a −1 modifier gives you 6.</p>
+<p>The number that actually lands on the die, before adding anything, is your <strong>natural roll</strong>. A "natural 20" means the d20 itself showed 20.</p>
+
+<section class="roller" id="roller" aria-labelledby="roller-title">
+<h2 id="roller-title">Roll some dice</h2>
+<noscript><p>The dice roller needs JavaScript turned on. You can also roll real dice.</p></noscript>
+<form id="dice-form">
+<fieldset>
+<legend>Pick a die</legend>
+<div class="die-choices">
+<label><input type="radio" name="sides" value="4"><span>d4</span></label>
+<label><input type="radio" name="sides" value="6"><span>d6</span></label>
+<label><input type="radio" name="sides" value="8"><span>d8</span></label>
+<label><input type="radio" name="sides" value="10"><span>d10</span></label>
+<label><input type="radio" name="sides" value="12"><span>d12</span></label>
+<label><input type="radio" name="sides" value="20" checked><span>d20</span></label>
+<label><input type="radio" name="sides" value="100"><span>d100</span></label>
+</div>
+</fieldset>
+<div class="fields">
+<label>How many dice?
+<input id="count" type="number" min="1" max="10" step="1" value="1" required>
+</label>
+<label>Add or subtract
+<input id="modifier" type="number" min="-20" max="20" step="1" value="0" required>
+</label>
+<label>Kind of d20 roll
+<select id="mode">
+<option value="normal">Normal</option>
+<option value="advantage">Advantage: keep the higher</option>
+<option value="disadvantage">Disadvantage: keep the lower</option>
+</select>
+</label>
+</div>
+<p id="mode-help" class="small">Advantage and disadvantage are explained in <a href="your-turn-and-checks.html#advantage">Your turn and checks</a>.</p>
+<button class="btn" type="submit">Roll!</button>
+</form>
+<div id="roll-result" class="roll-result" aria-live="polite" aria-atomic="true">
+<p class="small">Pick your dice and press Roll.</p>
+</div>
+<div id="history-wrap" hidden>
+<h3>Earlier rolls</h3>
+<ol id="history"></ol>
+<button class="btn secondary" id="clear-history" type="button">Clear earlier rolls</button>
+</div>
+</section>
+
+</article>
+<nav class="pager noprint" aria-label="Previous and next lessons"><a class="prev" href="what-you-need.html"><span>← Previous</span>What you need</a><a class="next" href="making-a-character.html"><span>Next →</span>Making a character</a></nav>
+</main>
+<footer><p>An independent learning guide with original explanations and adventures. Dungeons &amp; Dragons is a trademark of Wizards of the Coast. This site is not affiliated with or endorsed by Wizards of the Coast.</p><p>Based on the basic concepts of fifth edition (2014), as shared in the System Reference Document 5.1. Some rules are simplified for a first game.</p></footer>
+</body>
+</html>
