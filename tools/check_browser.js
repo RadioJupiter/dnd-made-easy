@@ -129,6 +129,28 @@ let ws;
  await go('glossary.html');
  const glossary=await ev("(()=>{const s=document.getElementById('glossary-search');s.value='cantrip';s.dispatchEvent(new Event('input'));return [...document.querySelectorAll('.term')].filter(t=>!t.hidden).map(t=>t.querySelector('dt').textContent)})()");
  assert(glossary.includes('Cantrip'));
+
+ await go('monster-card.html');
+ await ev("(()=>{const e=document.querySelector('.extra-form [name=name]');e.value='Olli Test';e.dispatchEvent(new Event('input',{bubbles:true}));const c=document.getElementById('monster-drawing');const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,clientX:r.left+20,clientY:r.top+20,bubbles:true}));c.dispatchEvent(new PointerEvent('pointermove',{pointerId:1,clientX:r.left+80,clientY:r.top+80,bubbles:true}));c.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,bubbles:true}));})()");
+ assert(await ev("(()=>{const d=JSON.parse(localStorage.getItem('dnd-made-easy-monster-card'));return d.fields.name==='Olli Test' && d.drawing.startsWith('data:image/png')})()"));
+ await send('Page.reload');await sleep(300);
+ assert.equal(await ev("document.querySelector('.extra-form [name=name]').value"),'Olli Test');
+
+ for(const p of ['dm-cheat-sheet.html','dm-preparing.html','monster-card.html','dm-checklist.html']){
+   await go(p);
+   const out=await send('Page.printToPDF',{printBackground:true,preferCSSPageSize:true});
+   fs.writeFileSync(path.join(shots,p.replace('.html','.pdf')),Buffer.from(out.data,'base64'));
+ }
+ await viewport(390,844);
+ for(const p of ['monster-card.html','monster-tricks.html','dm-rules-checks.html','expert-encounters.html','final-quiz.html']){
+   await go(p); await shot(p.replace('.html','')+'-390',false);
+ }
+ await go('final-quiz.html');
+ await ev("(()=>{document.querySelectorAll('#final-quiz fieldset').forEach(f=>f.querySelector('input[value=\"'+f.dataset.answer+'\"]').checked=true);document.getElementById('final-quiz').requestSubmit();})()");
+ assert((await ev("document.getElementById('final-score').textContent")).includes('18 out of 18'));
+ await ev("document.getElementById('final-quiz').reset()");
+ assert.equal(await ev("document.getElementById('final-score').textContent"),'');
+ console.log('Expanded page checks passed: monster card, drawing, printing, and final quiz.');
  assert.deepEqual(errors,[]);
  console.log('Browser checks passed: '+pages.length+' pages at 320, 390, and 1280 px; '+dice+' dice rolls; character sheet and glossary.');
  console.log('Screenshots: '+shots);

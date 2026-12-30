@@ -6,22 +6,55 @@ sys.path.insert(0, ROOT)
 
 from content.part1 import PAGES
 import content.part2, content.part3, content.part4
+import content.monsters, content.dm, content.rules1, content.rules2, content.rules3
+import importlib.util
+for optional in ("intermediate", "expert", "final"):
+    if importlib.util.find_spec("content." + optional):
+        __import__("content." + optional)
+import content.supplement
+from design import decorate
 
-ORDER = [
- "what-is-dnd", "what-you-need", "dice", "making-a-character",
- "ability-scores", "sample-character", "your-turn-and-checks", "combat",
- "healing-and-rest", "spells", "being-the-dm", "more-heroes",
- "first-adventure", "first-adventure-ending", "character-sheet", "glossary"
+from content.dm import RULES, RUN
+SECTIONS = [
+ ("Beginner", [
+   ("Start here", ["what-is-dnd", "what-you-need", "dice"]),
+   ("Create your hero", ["making-a-character", "ability-scores", "sample-character"]),
+   ("Learn to play", ["your-turn-and-checks", "combat", "healing-and-rest", "spells"]),
+   ("Run your first adventure", ["more-heroes", "first-adventure", "first-adventure-ending"]),
+   ("Make your own monster", ["make-your-own-monster", "monster-tricks", "monster-card"]),
+ ]),
+ ("Intermediate", [
+   ("Becoming a Dungeon Master: Rules a DM must know", ["being-the-dm"] + [r[0] for r in RULES] + ["dm-cheat-sheet"]),
+   ("Becoming a Dungeon Master: Running the game", [r[0] for r in RUN]),
+ ]),
+ ("Expert", []),
 ]
+if importlib.util.find_spec("content.intermediate"):
+ from content.intermediate import SECTIONS as MID
+ SECTIONS[1][1].extend(MID)
+if importlib.util.find_spec("content.expert"):
+ from content.expert import SECTIONS as ADV
+ SECTIONS[2][1].extend(ADV)
+SECTIONS.append(("Practice and reference", [
+ ("Handy pages", (["final-quiz"] if "final-quiz" in {p["slug"] for p in PAGES} else []) + ["character-sheet", "glossary"])
+]))
+ORDER = [slug for _, groups in SECTIONS for _, slugs in groups for slug in slugs]
+LEVEL = {slug: level for level, groups in SECTIONS for _, slugs in groups for slug in slugs}
 by_slug = {p["slug"]: p for p in PAGES}
 assert sorted(ORDER) == sorted(by_slug), "Page order does not match content"
 PAGES = [by_slug[s] for s in ORDER]
 
 def layout(title, body, current=""):
     links = []
-    for p in PAGES:
-        active = ' aria-current="page"' if p["slug"] == current else ""
-        links.append(f'<li><a href="{p["slug"]}.html"{active}>{p["title"]}</a></li>')
+    for level, groups in SECTIONS:
+        if not groups:
+            continue
+        links.append(f'<li class="menu-level">{level}</li>')
+        for name, slugs in groups:
+            for slug in slugs:
+                pg = by_slug[slug]
+                active = ' aria-current="page"' if pg["slug"] == current else ""
+                links.append(f'<li><a href="{slug}.html"{active}>{pg["title"]}</a></li>')
     full_title = "D&amp;D Made Easy" if current == "index" else f'{title} | D&amp;D Made Easy'
     return f"""<!doctype html>
 <html lang="en">
@@ -32,14 +65,16 @@ def layout(title, body, current=""):
 <title>{full_title}</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/cute.css">
 <script defer src="assets/app.js"></script>
+<script defer src="assets/extra.js"></script>
 </head>
 <body data-page="{current}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
 <div class="top-inner">
 <a class="brand" href="index.html"><span aria-hidden="true">🎲</span> D&amp;D Made Easy</a>
-<nav class="quick" aria-label="Quick links"><a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
+<nav class="quick" aria-label="Quick links"><a href="index.html#beginner">Beginner</a><a href="index.html#intermediate">Intermediate</a>{'<a href="index.html#expert">Expert</a>' if SECTIONS[2][1] else ''}<a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
 <details class="menu"><summary>All lessons</summary><nav aria-label="All lessons"><ul>{''.join(links)}</ul></nav></details>
 </div>
 </header>
@@ -87,25 +122,31 @@ def main():
         nxt = PAGES[i+1] if i+1 < len(PAGES) else None
         prev_link = f'<a class="prev" href="{prev["slug"]}.html"><span>← Previous</span>{prev["title"]}</a>' if prev else '<a class="prev" href="index.html"><span>← Back</span>Home</a>'
         next_link = f'<a class="next" href="{nxt["slug"]}.html"><span>Next →</span>{nxt["title"]}</a>' if nxt else '<a class="next" href="index.html"><span>Finished →</span>Back home</a>'
-        body = f"""<p class="crumbs"><a href="index.html">Home</a> / Lesson {i+1} of {len(PAGES)}</p>
+        body = f"""<p class="crumbs"><a href="index.html">Home</a> / <a href="index.html#{LEVEL[p["slug"]].split()[0].lower()}">{LEVEL[p["slug"]]}</a> / Lesson {i+1} of {len(PAGES)}</p>
 <h1><span aria-hidden="true">{p["icon"]}</span> {p["title"]}</h1>
 {summary(p["summary"])}
 <article>
 {p["body"]}
 </article>
 <nav class="pager noprint" aria-label="Previous and next lessons">{prev_link}{next_link}</nav>"""
-        write(p["slug"] + ".html", layout(p["title"], body, p["slug"]))
+        write(p["slug"] + ".html", decorate(layout(p["title"], body, p["slug"]), i))
 
-    sections = [
-        ("Start here", 0, 3),
-        ("Create your hero", 3, 6),
-        ("Learn to play", 6, 10),
-        ("Run an adventure", 10, 14),
-        ("Handy pages", 14, 16),
-    ]
+    descriptions = {
+        "Beginner": "Start with the basics, play a story, and invent a monster.",
+        "Intermediate": "Learn to run a whole game, rule by rule, and deepen your knowledge.",
+        "Expert": "Explore the wider game and handle unusual situations with confidence.",
+        "Practice and reference": "Test what you know and find things quickly.",
+    }
     home_cards = ""
-    for name, start, end in sections:
-        home_cards += f'<h2>{name}</h2><ol class="lessons">' + "".join(card(PAGES[i], i+1) for i in range(start, end)) + "</ol>"
+    for level, groups in SECTIONS:
+        if not groups:
+            continue
+        anchor = level.split()[0].lower()
+        home_cards += f'<section class="level level-{anchor}" id="{anchor}"><div class="level-head"><h2>{level}</h2><p>{descriptions[level]}</p></div>'
+        for name, slugs in groups:
+            home_cards += f'<h3>{name}</h3><ol class="lessons">' + "".join(card(by_slug[slug], ORDER.index(slug)+1) for slug in slugs) + "</ol>"
+        home_cards += "</section>"
+    expert_link = '<a href="#expert"><b>3. Expert</b><span>Explore the whole game</span></a>' if SECTIONS[2][1] else ''
     home = f"""<section class="hero">
 <div><p class="eyebrow">For curious kids and their families</p>
 <h1>Your first D&amp;D adventure starts here!</h1>
@@ -114,10 +155,15 @@ def main():
 <p class="hero-note"><a href="first-adventure.html">Want to play now? Try the first adventure.</a></p></div>
 {DRAGON}
 </section>
+<nav class="journey" aria-label="Learning levels">
+<a href="#beginner"><b>1. Beginner</b><span>Learn the basics</span></a>
+<a href="#intermediate"><b>2. Intermediate</b><span>Run games and grow</span></a>
+{expert_link}
+</nav>
 {summary("D&amp;D is a game where friends or family make up a story together. Read one short lesson at a time, and take a break whenever you like. Every lesson is open.")}
 {home_cards}
 <p class="small edition">This guide uses the original 2014 fifth edition rules. The revised 2024 rules are similar, but some details differ.</p>"""
-    write("index.html", layout("Home", home, "index"))
+    write("index.html", decorate(layout("Home", home, "index"), 0))
     print(f"Built {len(PAGES)+1} pages.")
 
 if __name__ == "__main__":

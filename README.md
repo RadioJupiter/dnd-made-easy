@@ -10,7 +10,7 @@ Open index.html in any browser. The site is entirely static and works offline, w
     python3 tools/check_site.py
     node tools/check_browser.js
 
-Edit lessons in content/part1.py through content/part4.py, then rebuild. The browser check needs Node.js 22 or newer and Google Chrome.
+Edit lessons in the Python files inside content/, then rebuild. Learning levels are organized in build.py. The browser check needs Node.js 22 or newer and Google Chrome.
 
 ## Rules and credits
 
