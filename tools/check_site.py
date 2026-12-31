@@ -11,12 +11,15 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.refs, self.ids, self.h1 = [], [], 0
+        self.license_links = []
         self.summary = False
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if "id" in a: self.ids.append(a["id"])
         if tag == "h1": self.h1 += 1
         if tag == "aside" and a.get("class") == "summary": self.summary = True
+        if tag == "a" and a.get("href", "").startswith("https://"):
+                self.license_links.append(a["href"])
         for key in ("href", "src"):
             if key in a: self.refs.append(a[key])
 
@@ -33,6 +36,12 @@ for name, p in pages.items():
     if len(p.ids) != len(set(p.ids)): bad.append(f"{name}: duplicate ids")
     for ref in p.refs:
         u = urlsplit(ref)
+        allowed = {
+            "https://dnd.wizards.com/resources/systems-reference-document",
+            "https://creativecommons.org/licenses/by/4.0/legalcode",
+        }
+        if ref in allowed and ref in parser.license_links:
+            continue
         if u.scheme or u.netloc:
             bad.append(f"{name}: external reference {ref}")
             continue

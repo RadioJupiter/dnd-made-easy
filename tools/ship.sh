@@ -6,6 +6,7 @@ if [ -z "$1" ]; then echo 'Usage: tools/ship.sh "commit message"'; exit 1; fi
 python3 build.py
 python3 tools/check_site.py
 node tools/check_browser.js
+node tools/check_indexes.js
 git add -A
 git commit -m "$1"
 git push origin HEAD:main

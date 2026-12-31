@@ -17,3 +17,5 @@ Edit lessons in the Python files inside content/, then rebuild. Learning levels 
 The lessons use original wording and are based on the basic concepts of the 2014 fifth edition, as shared in the System Reference Document 5.1 by Wizards of the Coast LLC, licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). Some rules are simplified for a first game, and the sample adventure is original.
 
 Dungeons & Dragons is a trademark of Wizards of the Coast. This independent site is not affiliated with or endorsed by Wizards of the Coast.
+
+The Spell Index and Monster Index use structured SRD 5.1 data from https://github.com/5e-bits/5e-database. Monster environment tags come from Open5e (https://open5e.com). The indexes store static JSON in assets/data/; assets/data/offline/ contains equivalent scripts for browsing directly from local files.

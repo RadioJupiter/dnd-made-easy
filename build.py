@@ -13,6 +13,8 @@ for optional in ("intermediate", "expert", "final"):
         __import__("content." + optional)
 import content.supplement
 from design import decorate
+import content.indexes
+from content.indexes import ATTRIBUTION, ICONS, SPELLS, MONSTERS
 
 from content.dm import RULES, RUN
 SECTIONS = [
@@ -36,6 +38,7 @@ if importlib.util.find_spec("content.expert"):
  from content.expert import SECTIONS as ADV
  SECTIONS[2][1].extend(ADV)
 SECTIONS.append(("Practice and reference", [
+ ("Spell and monster indexes", ["spell-index", "monster-index"]),
  ("Handy pages", (["final-quiz"] if "final-quiz" in {p["slug"] for p in PAGES} else []) + ["character-sheet", "glossary"])
 ]))
 ORDER = [slug for _, groups in SECTIONS for _, slugs in groups for slug in slugs]
@@ -66,6 +69,7 @@ def layout(title, body, current=""):
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/cute.css">
+{('<link rel="stylesheet" href="assets/indexes.css"><script defer src="assets/data-loader.js"></script><script defer src="assets/indexes.js"></script>') if current in ("spell-index", "monster-index") else ''}
 <script defer src="assets/app.js"></script>
 <script defer src="assets/extra.js"></script>
 </head>
@@ -74,14 +78,14 @@ def layout(title, body, current=""):
 <header class="top">
 <div class="top-inner">
 <a class="brand" href="index.html"><span aria-hidden="true">🎲</span> D&amp;D Made Easy</a>
-<nav class="quick" aria-label="Quick links"><a href="index.html#beginner">Beginner</a><a href="index.html#intermediate">Intermediate</a>{'<a href="index.html#expert">Expert</a>' if SECTIONS[2][1] else ''}<a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
+<nav class="quick" aria-label="Quick links"><a href="index.html#beginner">Beginner</a><a href="index.html#intermediate">Intermediate</a>{'<a href="index.html#expert">Expert</a>' if SECTIONS[2][1] else ''}<a href="spell-index.html">Spells</a><a href="monster-index.html">Monsters</a><a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
 <details class="menu"><summary>All lessons</summary><nav aria-label="All lessons"><ul>{''.join(links)}</ul></nav></details>
 </div>
 </header>
 <main id="main">
 {body}
 </main>
-<footer><p>An independent learning guide with original explanations and adventures. Dungeons &amp; Dragons is a trademark of Wizards of the Coast. This site is not affiliated with or endorsed by Wizards of the Coast.</p><p>Based on the basic concepts of fifth edition (2014), as shared in the System Reference Document 5.1. Some rules are simplified for a first game.</p></footer>
+<footer><p>An independent learning guide with original explanations and adventures. Dungeons &amp; Dragons is a trademark of Wizards of the Coast. This site is not affiliated with or endorsed by Wizards of the Coast.</p><p>Based on the basic concepts of fifth edition (2014), as shared in the System Reference Document 5.1. Some rules are simplified for a first game.</p><p class="small">{ATTRIBUTION}</p></footer>
 </body>
 </html>
 """
@@ -116,7 +120,38 @@ DRAGON = """<svg class="dragon" viewBox="0 0 240 210" role="img" aria-label="A s
 <path d="m215 139 3 7 8 1-6 5 2 8-7-4-7 4 1-8-6-5 8-1z" fill="#e9ad32"/>
 </svg>"""
 
+def link_references():
+    links = {
+        "spells": ["spell-index"],
+        "expert-spells": ["spell-index"],
+        "dm-rules-spells": ["spell-index"],
+        "make-your-own-monster": ["monster-index"],
+        "expert-encounters": ["monster-index"],
+    }
+    for slug, targets in links.items():
+        extra = '<div class="tip"><p><b>Look it up:</b> '
+        extra += " ".join(f'<a href="{t}.html">Open the {by_slug[t]["title"]}</a>.' for t in targets)
+        extra += '</p></div>'
+        pg = by_slug[slug]
+        marker = '<section class="selfcheck'
+        if marker in pg["body"]:
+            pg["body"] = pg["body"].replace(marker, extra + marker, 1)
+        else:
+            pg["body"] = extra + pg["body"]
+
+def offline_data():
+    # GitHub Pages uses JSON. These copies keep the indexes usable when opening files directly offline.
+    from pathlib import Path
+    folder = Path(ROOT) / "assets/data"
+    dest = folder / "offline"
+    dest.mkdir(exist_ok=True)
+    for f in folder.glob("*.json"):
+        text = 'window.SRDOffline=window.SRDOffline||{};window.SRDOffline["' + f.stem + '"]=' + f.read_text(encoding="utf-8") + ';\n'
+        (dest / (f.stem + ".js")).write_text(text, encoding="utf-8")
+
 def main():
+    link_references()
+    offline_data()
     for i, p in enumerate(PAGES):
         prev = PAGES[i-1] if i else None
         nxt = PAGES[i+1] if i+1 < len(PAGES) else None
@@ -155,6 +190,10 @@ def main():
 <p class="hero-note"><a href="first-adventure.html">Want to play now? Try the first adventure.</a></p></div>
 {DRAGON}
 </section>
+<nav class="reference-home" aria-label="Browse reference indexes">
+<a href="spell-index.html"><span class="creature-icon">{ICONS["spell"]}</span><span><strong>Spell Index →</strong><small>Explore {len(SPELLS)} magical spells</small></span></a>
+<a href="monster-index.html"><span class="creature-icon">{ICONS["beast"]}</span><span><strong>Monster Index →</strong><small>Meet {len(MONSTERS)} creatures and monsters</small></span></a>
+</nav>
 <nav class="journey" aria-label="Learning levels">
 <a href="#beginner"><b>1. Beginner</b><span>Learn the basics</span></a>
 <a href="#intermediate"><b>2. Intermediate</b><span>Run games and grow</span></a>
