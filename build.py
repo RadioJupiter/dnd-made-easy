@@ -15,6 +15,7 @@ import content.supplement
 from design import decorate
 import content.indexes
 import content.arena
+import content.dice_den
 from content.indexes import ATTRIBUTION, ICONS, SPELLS, MONSTERS
 
 from content.dm import RULES, RUN
@@ -39,7 +40,7 @@ if importlib.util.find_spec("content.expert"):
  from content.expert import SECTIONS as ADV
  SECTIONS[2][1].extend(ADV)
 SECTIONS.append(("Practice and reference", [
- ("Interactive practice", ["practice-arena"]),
+ ("Interactive practice", ["practice-arena", "dice-den"]),
  ("Spell and monster indexes", ["spell-index", "monster-index"]),
  ("Handy pages", (["final-quiz"] if "final-quiz" in {p["slug"] for p in PAGES} else []) + ["character-sheet", "glossary"])
 ]))
@@ -80,6 +81,7 @@ def layout(title, body, current=""):
 <link rel="stylesheet" href="assets/cute.css">
 {('<link rel="stylesheet" href="assets/indexes.css"><script defer src="assets/data-loader.js"></script><script defer src="assets/indexes.js"></script>') if current in ("spell-index", "monster-index") else ''}
 {arena_assets(current)}
+{('<link rel="stylesheet" href="assets/dice-den.css"><script defer src="assets/dice-den.js"></script>') if current in ("dice-den", "dice") else ''}
 <script defer src="assets/app.js"></script>
 <script defer src="assets/extra.js"></script>
 </head>
@@ -88,7 +90,7 @@ def layout(title, body, current=""):
 <header class="top">
 <div class="top-inner">
 <a class="brand" href="index.html"><span aria-hidden="true">🎲</span> D&amp;D Made Easy</a>
-<nav class="quick" aria-label="Quick links"><a href="index.html#beginner">Beginner</a><a href="index.html#intermediate">Intermediate</a>{'<a href="index.html#expert">Expert</a>' if SECTIONS[2][1] else ''}<a href="practice-arena.html">Practice Arena</a><a href="spell-index.html">Spells</a><a href="monster-index.html">Monsters</a><a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
+<nav class="quick" aria-label="Quick links"><a href="index.html#beginner">Beginner</a><a href="index.html#intermediate">Intermediate</a>{'<a href="index.html#expert">Expert</a>' if SECTIONS[2][1] else ''}<a href="practice-arena.html">Practice Arena</a><a href="spell-index.html">Spells</a><a href="monster-index.html">Monsters</a><a href="dice-den.html">Dice Den</a><a href="dice.html#roller">Roll dice</a><a href="glossary.html">Glossary</a></nav>
 <details class="menu"><summary>All lessons</summary><nav aria-label="All lessons"><ul>{''.join(links)}</ul></nav></details>
 </div>
 </header>
@@ -216,6 +218,7 @@ def main():
 <p class="hero-note"><a href="first-adventure.html">Want to play now? Try the first adventure.</a></p></div>
 {DRAGON}
 </section>
+<a class="arena-home" href="dice-den.html"><span><strong>🐾 Visit the Dice Den</strong><p>Pick a cute dice set, roll a pool, and see dice math in pictures.</p></span><span class="arena-home-button">Enter the Den →</span></a>
 <a class="arena-home" href="practice-arena.html"><span><strong>✨ Try the Practice Arena</strong><p>Build a hero, choose some creatures, and watch a tiny battle unfold.</p></span><span class="arena-home-button">Enter the Arena →</span></a>
 <nav class="reference-home" aria-label="Browse reference indexes">
 <a href="spell-index.html"><span class="creature-icon">{ICONS["spell"]}</span><span><strong>Spell Index →</strong><small>Explore {len(SPELLS)} magical spells</small></span></a>

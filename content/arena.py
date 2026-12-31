@@ -135,6 +135,7 @@ panels={
 """
 }
 body=f"""
+<p><a href="dice-den.html">🐾 Try the Dice Den</a> for cute dice sets and dice-math lessons.</p>
 <div class="arena-welcome">{DRAGON}<p><b>Welcome to the little meadow arena!</b> Build your heroes, choose some friendly foes, and learn by watching the dice.</p></div>
 <p id="a-loading" role="status">Getting the Arena ready…</p>
 <div id="arena" hidden>
