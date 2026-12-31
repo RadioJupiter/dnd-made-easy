@@ -19,3 +19,5 @@ The lessons use original wording and are based on the basic concepts of the 2014
 Dungeons & Dragons is a trademark of Wizards of the Coast. This independent site is not affiliated with or endorsed by Wizards of the Coast.
 
 The Spell Index and Monster Index use structured SRD 5.1 data from https://github.com/5e-bits/5e-database. Monster environment tags come from Open5e (https://open5e.com). The indexes store static JSON in assets/data/; assets/data/offline/ contains equivalent scripts for browsing directly from local files.
+
+The Practice Arena is at practice-arena.html. Its client-side simulation is in assets/arena-engine.js.

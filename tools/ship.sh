@@ -7,6 +7,7 @@ python3 build.py
 python3 tools/check_site.py
 node tools/check_browser.js
 node tools/check_indexes.js
+node tools/check_arena.js
 git add -A
 git commit -m "$1"
 git push origin HEAD:main
