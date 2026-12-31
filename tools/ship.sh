@@ -8,6 +8,8 @@ python3 tools/check_site.py
 node tools/check_browser.js
 node tools/check_indexes.js
 node tools/check_arena.js
+node tools/check_dice_den.js
+node tools/check_dice_meaning.js
 git add -A
 git commit -m "$1"
 git push origin HEAD:main

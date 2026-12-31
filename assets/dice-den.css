@@ -92,3 +92,47 @@ body[data-page="dice-den"] main{max-width:1060px}
  .den-face.rolling svg,.den-face.sparkle::after,.den-burst span{animation:none!important}
  .den-bar i{transition:none}
 }
+
+.meaning-picker{background:#fff3f7;border:2px solid #f0dce9;border-radius:20px;padding:.75rem;margin:.8rem 0;text-align:left}
+.meaning-picker-title{font-weight:800;color:#49356f;margin-bottom:.5rem}
+.meaning-picker-title small{font-weight:400;color:#554c62}
+.meaning-options{display:flex;flex-wrap:wrap;gap:.4rem}
+.meaning-options button{border:2px solid #dfcfed;background:#fff;color:#49356f;border-radius:999px;padding:.4rem .75rem;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;min-height:40px}
+.meaning-options button[aria-pressed="true"]{background:#f7c9dc;border-color:#6948b2;box-shadow:0 2px 0 #d9b5cf}
+.meaning-options button:focus-visible{outline:3px solid #6948b2;outline-offset:2px}
+.meaning-card{display:flex;align-items:flex-start;gap:.8rem;background:linear-gradient(130deg,#fff1f7,#f1ebff 60%,#eaf8f3);border:2px solid #e3d2ef;border-radius:24px;padding:.9rem;margin:.8rem 0;color:#3d2d63;text-align:left;box-shadow:0 4px 0 #efdeeb;min-width:0}
+.meaning-card[hidden]{display:none!important}
+.meaning-mascot{flex:none;width:68px;height:68px;background:#fffaf0;border-radius:50%;display:grid;place-items:center}
+.meaning-mascot svg{width:58px;height:58px}
+.meaning-body{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;font-size:.95rem;line-height:1.45}
+.meaning-body h3{margin:0;color:#49356f;font-size:1.2rem}
+.meaning-body p{margin:.4rem 0}
+.meaning-body .meaning-kind{font-size:.82rem;color:#5c4b78}
+.meaning-body .meaning-special{font-weight:800;background:#fff8dc;border-radius:12px;padding:.45rem .6rem}
+.meaning-body .meaning-chance{background:#ffffffb8;border-radius:12px;padding:.45rem .6rem}
+.meaning-chips{display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;padding:0;margin:.5rem 0}
+.meaning-chips li{border-radius:999px;padding:.18rem .5rem;font-size:.78rem;line-height:1.35;margin:0}
+.meaning-chips .yes{background:#ccefe0;color:#24584a}
+.meaning-chips .no{background:#f5eaf0;color:#74536a}
+.meaning-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.meaning-card{position:relative}
+.meaning-card.pop{animation:meaning-pop .3s ease}
+@keyframes meaning-pop{0%{transform:translateY(5px) scale(.98);opacity:.3}100%{transform:none;opacity:1}}
+@media(max-width:480px){
+ .meaning-card{display:block;padding:.8rem}
+ .meaning-mascot{width:54px;height:54px;float:left;margin:0 .6rem .2rem 0}
+ .meaning-mascot svg{width:46px;height:46px}
+ .meaning-body{display:flow-root}
+ .meaning-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .meaning-options button{padding:.35rem .4rem;border-radius:16px;line-height:1.2}
+}
+@media(prefers-reduced-motion:reduce){.meaning-card.pop{animation:none}}
+@media(max-width:480px){
+ .meaning-card{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:.6rem;padding:.75rem}
+ .meaning-mascot{grid-column:1;grid-row:1 / span 2;float:none;margin:0;width:44px;height:44px;align-self:center}
+ .meaning-mascot svg{width:40px;height:40px}
+ .meaning-body{display:contents}
+ .meaning-body h3{grid-column:2;grid-row:1;align-self:end;font-size:1.1rem}
+ .meaning-body .meaning-kind{grid-column:2;grid-row:2;margin:.1rem 0 0}
+ .meaning-body>p:not(.meaning-kind),.meaning-body>.meaning-chips{grid-column:1 / -1}
+}

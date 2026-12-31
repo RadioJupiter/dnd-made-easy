@@ -122,6 +122,11 @@
     const hist = document.getElementById("den-history");
     const histWrap = document.getElementById("den-history-wrap");
 
+    const meaning = window.DiceMeaning.attach({
+      prefix: "den",
+      before: document.querySelector("#dice-den .den-dice-row"),
+      after: faces.closest(".den-stage")
+    });
     renderSets(document.getElementById("den-sets"), id => { set = id; paintIdle(); });
     document.addEventListener("diceset", e => { set = e.detail; });
 
@@ -145,6 +150,7 @@
       document.getElementById("den-mod").value = String(mod);
     }
     function paintIdle(){
+      meaning.hide();
       faces.innerHTML = face(set, sides, sides === 20 ? 20 : sides, "");
       totalEl.textContent = "✦";
       wordsEl.textContent = "Pick a die, build a pool like 2d6 + 3, then press Roll.";
@@ -236,6 +242,7 @@
         burst("");
       } else burst("");
 
+      meaning.show({sides:sides, count:count, mod:mod, mode:special ? mode : "normal", rolls:rolls.slice(), kept:kept.slice()});
       const label = notation() + (special ? " (" + mode + ")" : "");
       history.unshift({label, total, words});
       history = history.slice(0, 12);
@@ -532,6 +539,12 @@
     stage.className = "den-mini";
     stage.id = "dice-page-faces";
     result.parentElement.insertBefore(stage, result);
+    const meaning = window.DiceMeaning.attach({
+      prefix: "dice-page",
+      before: form.querySelector('button[type="submit"]'),
+      after: result
+    });
+    form.addEventListener("diceroll", e => meaning.show(e.detail));
 
     form.addEventListener("submit", () => {
       setTimeout(() => {

@@ -85,6 +85,10 @@
           : "Natural 1! An attack with this roll misses.", "natural"));
       }
 
+      diceForm.dispatchEvent(new CustomEvent("diceroll", {
+        detail: {sides: sides, count: n, mod: mod, mode: special ? mode.value : "normal", rolls: rolls, kept: kept}
+      }));
+
       if (lastText) {
         historyItems.unshift(lastText);
         historyItems = historyItems.slice(0, 8);

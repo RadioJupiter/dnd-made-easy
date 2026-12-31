@@ -81,7 +81,7 @@ def layout(title, body, current=""):
 <link rel="stylesheet" href="assets/cute.css">
 {('<link rel="stylesheet" href="assets/indexes.css"><script defer src="assets/data-loader.js"></script><script defer src="assets/indexes.js"></script>') if current in ("spell-index", "monster-index") else ''}
 {arena_assets(current)}
-{('<link rel="stylesheet" href="assets/dice-den.css"><script defer src="assets/dice-den.js"></script>') if current in ("dice-den", "dice") else ''}
+{('<link rel="stylesheet" href="assets/dice-den.css"><script defer src="assets/dice-meaning.js"></script><script defer src="assets/dice-den.js"></script>') if current in ("dice-den", "dice") else ''}
 <script defer src="assets/app.js"></script>
 <script defer src="assets/extra.js"></script>
 </head>
