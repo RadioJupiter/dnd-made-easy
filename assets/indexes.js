@@ -195,7 +195,12 @@
     clearTimeout(timer);
     timer=setTimeout(()=>{
       apply();
-      if(search.value.trim()&&!details)detailData().then(()=>{if(search.value.trim())apply();}).catch(()=>{});
+      if(search.value.trim()&&!details)detailData().then(()=>{
+        if(!search.value.trim())return;
+        const opened=new Set([...grid.querySelectorAll('.index-detail[open]')].map(d=>d.dataset.id));
+        apply();
+        grid.querySelectorAll('.index-detail').forEach(d=>{if(opened.has(d.dataset.id)){d.open=true;fill(d);}});
+      }).catch(()=>{});
     },100);
   });
   filters.forEach(f=>f.addEventListener("change",apply));
