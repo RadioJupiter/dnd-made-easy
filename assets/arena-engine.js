@@ -16,7 +16,7 @@
  };
  const DEFAULTS={
  barbarian:['greataxe','none',false,[]],
- bard:['rapier','leather-armor',false,['vicious-mockery','thunderwave','healing-word','hideous-laughter','shatter','hypnotic-pattern','fire...']],
+ bard:['rapier','leather-armor',false,['vicious-mockery','thunderwave','healing-word','hideous-laughter','shatter','hypnotic-pattern','hold-monster']],
  cleric:['mace','chain-shirt',true,['sacred-flame','cure-wounds','guiding-bolt','healing-word','bless','spiritual-weapon','flame-strike','heal']],
  druid:['quarterstaff','leather-armor',true,['produce-flame','cure-wounds','thunderwave','moonbeam','entangle','call-lightning','ice-storm']],
  fighter:['longsword','chain-mail',true,[]],
@@ -406,6 +406,7 @@
   }
   immune=test(u.immune);resist=test(u.resist);vulnerable=test(u.vulnerable);
   if(u.raging&&physical)resist=true;
+  if(u.effects&&u.effects.some(e=>e.name==='protected from energy'&&e.energy===type))resist=true;
   return {immune,resist,vulnerable};
  }
  function multiplier(u,type,source={}){
@@ -473,7 +474,7 @@
   }
   const snapshot=()=>units.map(u=>({id:u.id,hp:u.hp,maxHP:u.maxHP,x:u.x,y:u.y,
     conditions:[...new Set([...(u.hp<=0?[u.dead?'defeated':u.death.stable?'stable':'unconscious']:[]),...u.effects.map(e=>e.name)])],
-    slots:u.casting?u.casting.slots.slice():null}));
+    slots:u.casting?u.casting.slots.slice():null,...(u.tempHP>0?{tempHP:u.tempHP}:{})}));
   function log(text,math='',actor=null,target=null,kind='info'){
    if(record)events.push({round,text,math,actor:actor?actor.id:null,target:target?target.id:null,kind,state:snapshot()});
   }
@@ -488,11 +489,16 @@
   function endConcentration(u,reason){
    if(!u.concentration)return;
    const c=u.concentration;u.concentration=null;
-   for(const t of units)t.effects=t.effects.filter(e=>e.concentration!==c.key);
+   for(const t of units){
+    if(t.effects.some(e=>e.name==='heroic'&&e.concentration===c.key&&t.tempSource==='heroism:'+c.key)){t.tempHP=0;t.tempSource=null;}
+    t.effects=t.effects.filter(e=>e.concentration!==c.key);
+   }
    if(reason)log(u.name+' loses concentration on '+c.name+'.',reason,u,null,'condition');
   }
   let effectKey=0;
   function addEffect(src,t,name,extra={}){
+   if(name==='frightened'&&has(t,'heroic'))return false;
+   if((name==='frightened'||name==='charmed')&&has(t,'warded')&&src&&['aberration','celestial','elemental','fey','fiend','undead'].includes(src.type))return false;
    if((t.conditions||[]).includes(name)){
     log(t.name+' is immune to '+name+'.','',src,t,'condition');return false;
    }
@@ -504,11 +510,11 @@
    t.effects=t.effects.filter(old=>!(old.name===name&&old.source===src.id));
    t.effects.push(e);
    if(['paralyzed','stunned','unconscious'].includes(name)&&t.concentration)endConcentration(t,t.name+' is '+name+'.');
-   log(t.name+' is now '+({mocked:'flustered',blessed:'blessed',baned:'hindered by Bane',guided:'outlined by guiding light',chilled:'unable to heal for a moment',shielded:'protected by Shield of Faith'}[name]||name)+'.',
+   log(t.name+' is now '+({mocked:'flustered',blessed:'blessed',baned:'hindered by Bane',guided:'outlined by guiding light',chilled:'unable to heal for a moment',shielded:'protected by Shield of Faith','hunter’s mark':'marked by Hunter’s Mark','divine favor':'empowered by Divine Favor','branding smite':'ready to use Branding Smite','magic weapon':'armed with a magic weapon','faerie fire':'outlined by Faerie Fire','barkskin':'protected by Barkskin','heroic':'inspired by Heroism','protected from energy':'protected from energy'}[name]||name)+'.',
       extra.explain||conditionText[name]||'',src,t,'condition');
    return true;
   }
-  function acOf(t){return t.ac+(has(t,'shielded')?2:0);}
+  function acOf(t){return (has(t,'barkskin')?Math.max(16,t.ac):t.ac)+(has(t,'shielded')?2:0);}
   function rollD20(u,adv,dis){
    let a=d20(),b=null;
    const extras=[];
@@ -626,11 +632,18 @@
     }
     return 0;
    }
-   const overflow=total-t.hp;
-   t.hp=Math.max(0,t.hp-total);
+   let absorbed=0;
+   if(total>0&&t.tempHP>0){
+    absorbed=Math.min(t.tempHP,total);
+    t.tempHP-=absorbed;
+    if(record)details.push('Temporary HP absorb '+absorbed+' damage; '+t.tempHP+' temporary HP left.');
+   }
+   const hpDamage=total-absorbed;
+   const overflow=hpDamage-t.hp;
+   t.hp=Math.max(0,t.hp-hpDamage);
    src.dealt+=total;t.taken+=total;
    if(total>0)wakeSleep(t);
-   if(record)log(t.name+' takes '+total+' damage. '+(t.hp>0?t.hp+' / '+t.maxHP+' HP left.':'It drops to 0 HP!').replace(/^It /,t.name+' '),
+   if(record)log(t.name+' takes '+total+' damage. '+(absorbed?'Temporary HP absorbed '+absorbed+'. ':'')+(t.hp>0?t.hp+' / '+t.maxHP+' HP left.':'It drops to 0 HP!').replace(/^It /,t.name+' '),
        details.join('\n')+(critical?'\nCritical hit: damage dice are doubled; flat bonuses are not.':''),src,t,'damage');
    if(t.hp===0){
     if(t.species==='half-orc'&&t.relentless){
@@ -640,6 +653,7 @@
      t.drops++;
      endConcentration(t,'');
      t.effects=[];
+     t.tempHP=0;
      t.raging=false;
      if(t.side==='monsters'||overflow>=t.maxHP){
       t.dead=true;
@@ -727,6 +741,12 @@
     else no(true,'target is prone and attacker is farther away');
    }
    yes(has(t,'guided'),'Guiding Bolt');
+   yes(has(t,'faerie fire'),'Faerie Fire');
+   if(a.side!==t.side){
+    yes(has(a,'invisible')&&!has(a,'faerie fire')&&!has(a,'branded'),'attacker is invisible');
+    no(has(t,'invisible')&&!has(t,'faerie fire')&&!has(t,'branded'),'target is invisible');
+   }
+   no(has(t,'warded')&&['aberration','celestial','elemental','fey','fiend','undead'].includes(a.type),'Protection from Evil and Good');
    yes(a.pack&&units.some(f=>f!==a&&f.side===a.side&&alive(f)&&!incapacitated(f)&&dist(f,t)<=5),'Pack Tactics');
    yes(source.spell&&source.id==='shocking-grasp'&&t.metal,'target wears metal armor');
    no(has(a,'poisoned'),'attacker is poisoned');
@@ -744,14 +764,16 @@
    const guided=t.effects.find(e=>e.name==='guided');
    if(guided)t.effects=t.effects.filter(e=>e!==guided);
    if(has(a,'mocked'))a.effects=a.effects.filter(e=>e.name!=='mocked');
+   const magic=source.weapon?a.effects.find(e=>e.name==='magic weapon'):null;
+   const attackBonus=attack.bonus+(magic?magic.bonus:0);
    const r=rollD20(a,adv,dis);
-   const ac=acOf(t),total=r.kept+attack.bonus+r.bonus;
+   const ac=acOf(t),total=r.kept+attackBonus+r.bonus;
    const threshold=source.weapon?critChance(a,attack.kind):20;
    let crit=r.kept>=threshold;
    const hit=r.kept!==1&&(crit||total>=ac);
    if(hit&&range<=5&&(has(t,'paralyzed')||has(t,'unconscious')))crit=true;
    const verb=source.spell?'casts '+attack.name+' at':a.side==='heroes'?'attacks':'uses '+attack.name+' on';
-   const inline=r.kept+' '+sign(attack.bonus)+(r.bonus?' '+sign(r.bonus):'')+' = '+total;
+   const inline=r.kept+' '+sign(attack.bonus)+(magic?' '+sign(magic.bonus)+' Magic Weapon':'')+(r.bonus?' '+sign(r.bonus):'')+' = '+total;
    const text=a.name+' '+verb+' '+t.name+'! '+rollText(r)+' → '+inline+' vs AC '+ac+', '+(hit?(crit?'critical hit!':'hit!'):'miss.');
    let math='d20'+(r.mode!=='normal'?' with '+r.mode:'')+': '+inline+'. '+(hit?'Hits':'Misses')+' against AC '+ac+'.';
    if(r.kept===1)math+=' A natural 1 always misses.';
@@ -771,9 +793,37 @@
      if(record){events[events.length-1].actor=a.id;events[events.length-1].target=t.id;}
     }
    }
+   let branding=null;
+   if(source.weapon){
+    if(magic){
+     if(parts.length)parts[0].dice=joinDice(parts[0].dice,magic.bonus);
+     else parts.push({dice:String(magic.bonus),type:'bludgeoning'});
+    }
+    const mark=t.effects.find(e=>e.name==='hunter’s mark'&&e.source===a.id);
+    if(mark){
+     parts.push({dice:'1d6',type:parts[0]?.type||'piercing'});
+     if(record)log(a.name+' adds Hunter’s Mark damage!','Hunter’s Mark: extra 1d6 damage on a weapon hit against the marked target.',a,t,'info');
+    }
+    if(has(a,'divine favor')){
+     parts.push({dice:'1d4',type:'radiant'});
+     if(record)log(a.name+' adds Divine Favor damage!','Divine Favor: extra 1d4 radiant damage.',a,t,'info');
+    }
+    branding=a.effects.find(e=>e.name==='branding smite');
+    if(branding){
+     parts.push({dice:branding.dice,type:'radiant'});
+     a.effects=a.effects.filter(e=>e!==branding);
+     if(record)log(a.name+' adds Branding Smite damage!','Branding Smite: extra '+branding.dice+' radiant damage on the next weapon hit.',a,t,'info');
+    }
+   }
    let rage=0;
    if(source.weapon&&a.raging&&melee&&a.strengthMelee)rage=a.level>=16?4:a.level>=9?3:2;
-   const dealt=parts.length?applyDamage(a,t,parts,{...source,rage,meleeWeapon:source.weapon&&melee},false,crit):0;
+   const hitSource={...source,rage,meleeWeapon:source.weapon&&melee};
+   if(magic)hitSource.magical=true;
+   const dealt=parts.length?applyDamage(a,t,parts,hitSource,false,crit):0;
+   if(branding){
+    if(a.concentration&&a.concentration.key===branding.concentration)endConcentration(a,'');
+    if(t.hp>0)addEffect(a,t,'branded',{turns:10,explain:'Branding Smite: the target is visible and sheds dim light.'});
+   }
    if(source.spell&&source.id==='vampiric-touch'&&dealt>0)heal(a,a,Math.floor(dealt/2),a.name+' drains a little life','Half of '+dealt+' = '+Math.floor(dealt/2)+'.');
    if(t.hp<=0)return;
    if(source.spell){
@@ -868,8 +918,159 @@
   const bonus=t.saves[ability]||0;
   return Math.max(0,Math.min(20,21-(dc-bonus)))/20;
  }
+ function comboEnergy(u){
+  const types=['acid','cold','fire','lightning','thunder'],count={};
+  for(const e of enemies(u)){
+   for(const a of [...(e.attacks||[]),...(e.special||[])])for(const p of a.damage||[])if(types.includes(p.type))count[p.type]=(count[p.type]||0)+(terms(p.dice)?avg(p.dice):3);
+   for(const id of e.casting?.spells||[]){
+    const s=D.spells[id];if(!s||!s.scales)continue;
+    const first=Object.values(s.scales)[0]||[];
+    for(const p of first)if(types.includes(p.type))count[p.type]=(count[p.type]||0)+avg(p.dice)/2;
+   }
+  }
+  return Object.keys(count).sort((a,b)=>count[b]-count[a])[0]||null;
+ }
+ function weaponPower(v){
+  if(!v.attacks||!v.attacks.length)return 0;
+  const a=v.attacks[0];
+  return a.damage.reduce((n,p)=>n+avg(p.dice),0)*(v.side==='heroes'?(v.attackCount||1):1);
+ }
+ function evaluateCombo(u,s,pay,primary){
+  if(round>4||u.used['combo:'+s.id])return null;
+  if(s.concentration&&u.concentration)return null;
+  const foes=enemies(u);if(!foes.length)return null;
+  const allies=friends(u).filter(v=>alive(v)&&dist(u,v)<=(s.range===5?s.range+Math.max(0,u.move||0):s.range));
+  const nearest=[...foes].sort((a,b)=>dist(u,a)-dist(u,b));
+  let target=null,extra={};
+  const martial=[...allies].sort((a,b)=>weaponPower(b)-weaponPower(a)||dist(u,a)-dist(u,b));
+  const needsDefense=[...allies].sort((a,b)=>{
+   const da=Math.min(...foes.map(f=>dist(f,a))),db=Math.min(...foes.map(f=>dist(f,b)));
+   return da-db||a.ac-b.ac;
+  });
+  switch(s.id){
+   case 'hunters-mark':{
+    if(!u.attacks.length)return null;
+    const list=foes.filter(f=>dist(u,f)<=s.range);
+    target=primary&&list.includes(primary)?primary:list.sort((a,b)=>dist(u,a)-dist(u,b))[0];
+    break;
+   }
+   case 'divine-favor':case 'branding-smite':
+    if(u.attacks.length)target=u;break;
+   case 'magic-weapon':
+    target=martial.find(v=>v.attacks.length&&v.attacks.some(a=>!a.magical)&&!has(v,'magic weapon'));break;
+   case 'faerie-fire':{
+    let best=-Infinity;
+    for(const f of foes){
+     if(dist(u,f)>s.range)continue;
+     const area=faerieArea(f);
+     let value=0;
+     for(const v of area){
+      if(v.side!==u.side){if(!has(v,'faerie fire'))value+=1-saveProbability(v,'dex',statsFor(u,s,pay).dc);}
+      else value-=1.5;
+     }
+     if(value>best){best=value;target=f;}
+    }
+    if(best<.7&&!(foes.length===1&&best>.35))return null;
+    break;
+   }
+   case 'aid':
+    target=allies.filter(v=>!has(v,'aided')).sort((a,b)=>dist(u,a)-dist(u,b))[0];break;
+   case 'false-life':
+    if(!(u.tempHP>0))target=u;break;
+   case 'barkskin':
+    target=needsDefense.find(v=>v.ac<16&&!has(v,'barkskin'));break;
+   case 'heroism':
+    if(statsFor(u,s,pay).mod>0)target=needsDefense.find(v=>!has(v,'heroic'));break;
+   case 'protection-from-energy':{
+    const energy=comboEnergy(u);if(!energy)return null;
+    target=needsDefense.find(v=>!v.resist.includes(energy)&&!v.immune.includes(energy)&&!has(v,'protected from energy'));
+    extra.energy=energy;break;
+   }
+   case 'greater-invisibility':
+    target=martial.find(v=>!has(v,'invisible'));break;
+   case 'protection-from-evil-and-good':
+    if(foes.some(f=>['aberration','celestial','elemental','fey','fiend','undead'].includes(f.type)))
+     target=needsDefense.find(v=>!has(v,'warded'));
+    break;
+  }
+  if(!target)return null;
+  const plan=u.attacks.length?weaponPlan(u,primary&&primary.hp>0?primary:nearest[0]):null;
+  const weapon=plan&&plan.reachable?plan.value:0;
+  // Use support spells early when several rounds of benefit are likely.
+  let score=(s.id==='greater-invisibility'?18:s.id==='aid'?12:9);
+  if(round===1)score=Math.max(score,weapon*1.15+1);
+  else if(round===2)score=Math.max(score,weapon*.9);
+  return {s,pay,target,score,support:true,...extra};
+ }
+ function faerieArea(center){
+  return units.filter(v=>alive(v)&&dist(center,v)<=10);
+ }
+ function grantTemp(u,v,amount,source,math){
+  const before=v.tempHP||0;
+  if(amount>before){
+   v.tempHP=amount;v.tempSource=source;
+  }
+  log(v.name+' has '+(v.tempHP||0)+' temporary HP.',math+' Temporary HP do not add together; use the higher amount.',u,v,'condition');
+ }
+ function castCombo(u,choice){
+  const {s,pay,target:t}=choice,st=statsFor(u,s,pay);
+  if(dist(u,t)>s.range){
+   moveToward(u,t,s.range);
+   if(dist(u,t)>s.range)return;
+  }
+  u.used['combo:'+s.id]=true;
+  beginSpell(u,s,pay,t===u?null:t);
+  const long=['aid','false-life','barkskin','protection-from-energy','magic-weapon','protection-from-evil-and-good','hunters-mark'].includes(s.id);
+  const add=(v,name,explain,extra={})=>addEffect(u,v,name,{concentrating:s.concentration,turns:long?100:10,explain,comboEnd:true,...extra});
+  switch(s.id){
+   case 'hunters-mark':
+    add(t,'hunter’s mark','Hunter’s Mark: '+u.name+' deals an extra 1d6 damage when hitting '+t.name+' with a weapon.');
+    u.concentration.readyRound=round;break;
+   case 'divine-favor':add(u,'divine favor','Divine Favor: weapon hits deal an extra 1d4 radiant damage.');break;
+   case 'branding-smite':{
+    const dice=(2+pay.slot-s.level)+'d6';
+    add(u,'branding smite','Branding Smite: the next weapon hit deals an extra '+dice+' radiant damage.',{dice});break;
+   }
+   case 'magic-weapon':{
+    const bonus=pay.slot>=6?3:pay.slot>=4?2:1;
+    add(t,'magic weapon','Magic Weapon: +'+bonus+' to weapon attack rolls and damage, and the weapon counts as magical.',{bonus});break;
+   }
+   case 'faerie-fire':
+    for(const v of faerieArea(t))if(!save(v,'dex',st.dc,u,{magic:true}))
+     add(v,'faerie fire','Faerie Fire: attack rolls against this creature have advantage.');
+    break;
+   case 'aid':{
+    const n=5+5*(pay.slot-s.level);
+    const list=friends(u).filter(v=>alive(v)&&dist(u,v)<=s.range&&!has(v,'aided'))
+     .sort((a,b)=>dist(u,a)-dist(u,b)).slice(0,3);
+    for(const v of list){
+     v.maxHP+=n;v.hp+=n;
+     add(v,'aided','Aid: current and maximum HP each increase by '+n+'.');
+     log(v.name+' gains '+n+' HP from Aid.',v.name+': '+v.hp+' / '+v.maxHP+' HP.',u,v,'heal');
+    }
+    break;
+   }
+   case 'false-life':{
+    const expr=joinDice('1d4',4+5*(pay.slot-s.level));
+    const r=roll(expr,rng,record);
+    grantTemp(u,u,r.total,'false-life',r.text+'.');break;
+   }
+   case 'barkskin':add(t,'barkskin','Barkskin: AC is at least 16 before Shield of Faith.');break;
+   case 'heroism':
+    t.effects=t.effects.filter(e=>e.name!=='frightened');
+    add(t,'heroic','Heroism: immune to being frightened; gains '+Math.max(0,st.mod)+' temporary HP at the start of each turn.',{amount:Math.max(0,st.mod)});break;
+   case 'protection-from-energy':
+    add(t,'protected from energy','Protection from Energy: resistance to '+choice.energy+' damage.',{energy:choice.energy});
+    log(u.name+' chooses '+choice.energy+' for Protection from Energy.','The chosen damage type is the one the opposing creatures use most.',u,t,'info');break;
+   case 'greater-invisibility':
+    add(t,'invisible','Greater Invisibility: this creature attacks with advantage, and attacks against it have disadvantage.');break;
+   case 'protection-from-evil-and-good':
+    add(t,'warded','Protection from Evil and Good: aberrations, celestials, elementals, fey, fiends, and undead attack this creature with disadvantage and cannot charm or frighten it.');break;
+  }
+ }
  function evaluateSpell(u,s,primary){
   const pay=castPayment(u,s);if(!pay)return null;
+  if(s.kind==='combo')return evaluateCombo(u,s,pay,primary);
   const st=statsFor(u,s,pay);
   if(s.kind==='heal')return null;
   if(s.kind==='buff'){
@@ -954,6 +1155,7 @@
  }
  function castSpell(u,choice){
   const {s,pay,target:t}=choice,st=statsFor(u,s,pay);
+  if(s.kind==='combo'){castCombo(u,choice);return;}
   beginSpell(u,s,pay,t);
   if(s.kind==='buff'){
    const n=s.id==='shield-of-faith'?1:3+(pay.slot-s.level);
@@ -1220,6 +1422,7 @@
    if(removed){
     u.effects=u.effects.filter(x=>x!==e);
     if(e.name==='incapacitated'&&e.laughter)u.effects=u.effects.filter(x=>!(x.name==='prone'&&x.laughter&&x.source===e.source));
+    if(e.name!=='hunter’s mark'&&e.concentration&&e.comboEnd&&units[e.source]?.concentration?.key===e.concentration&&!units.some(v=>v.effects.some(x=>x.concentration===e.concentration)))endConcentration(units[e.source],'');
     if(u.hp>0)log(u.name+' is no longer '+({mocked:'flustered',guided:'outlined by guiding light',chilled:'blocked from healing'}[e.name]||e.name)+'.','',u,u,'condition');
    }
   }
@@ -1247,6 +1450,8 @@
     }
    }
   }
+  const heroic=u.effects.find(e=>e.name==='heroic');
+  if(heroic&&u.hp>0)grantTemp(units[heroic.source],u,heroic.amount,'heroism:'+heroic.concentration,'Heroism: '+heroic.amount+' temporary HP.');
   u.move=incapacitated(u)?0:spellSpeedMod(u);
   const web=u.effects.find(e=>e.name==='webbed');
   if(web&&u.hp>0){
@@ -1315,6 +1520,15 @@
   const weaponScore=plan&&plan.reachable?plan.value:0;
 
   if(u.casting){
+   if(!u.bonusUsed&&u.concentration&&u.concentration.name===D.spells['hunters-mark']?.name&&u.concentration.readyRound<round&&
+      !enemies(u).some(v=>v.effects.some(e=>e.name==='hunter’s mark'&&e.source===u.id))){
+    const next=[t,...enemies(u).sort((a,b)=>dist(u,a)-dist(u,b))].find(v=>v&&v.hp>0&&dist(u,v)<=90);
+    if(next){
+     u.bonusUsed=true;
+     log(u.name+' moves Hunter’s Mark to '+next.name+'.','Moving Hunter’s Mark to a new target uses a bonus action and no additional spell slot.',u,next,'spell');
+     addEffect(u,next,'hunter’s mark',{concentrating:true,turns:100,comboEnd:true,explain:'Hunter’s Mark: '+u.name+' deals an extra 1d6 damage on a weapon hit.'});
+    }
+   }
    // Bonus-action Spiritual Weapon or Shield of Faith.
    if(!u.bonusUsed){
     if(u.spiritual&&u.spiritual.turns>0){
@@ -1359,6 +1573,10 @@
    }
   }
 
+  if(u.concentration&&u.concentration.name==='Hunter’s Mark'){
+   const marked=enemies(u).find(v=>v.effects.some(e=>e.name==='hunter’s mark'&&e.source===u.id)&&!has(v,'unconscious'));
+   if(marked){const mp=weaponPlan(u,marked);if(mp&&mp.reachable)t=marked;}
+  }
   t=t&&t.hp>0?t:targetForMonsterOrHero(u);
   if(!t)return;
   if(u.side==='monsters'){
@@ -1520,7 +1738,8 @@
  baned:'Bane: subtract 1d4 from attack rolls and saving throws.',
  shielded:'Shield of Faith: +2 AC.',
  webbed:'Web: makes a Dexterity saving throw at the start of its next turn.',
- mocked:'Disadvantage on the next attack roll.'
+ mocked:'Disadvantage on the next attack roll.',
+ aided:'Aid: increased current and maximum HP.'
  };
 
  function addSpellMetadata(D,list){

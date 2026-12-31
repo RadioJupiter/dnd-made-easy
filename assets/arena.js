@@ -370,7 +370,7 @@
     const hp=Math.max(0,s.hp),ratio=hp/s.maxHP;
     el.querySelector(".hpbar span").style.width=(ratio*100)+"%";
     el.querySelector(".hpbar").classList.toggle("low",ratio<=.35);
-    el.querySelector(".hp-text").textContent=hp+" / "+s.maxHP+" HP";
+    el.querySelector(".hp-text").textContent=hp+" / "+s.maxHP+" HP"+(s.tempHP?" (+"+s.tempHP+" temporary)":"");
     el.classList.toggle("down",hp<=0);
     el.querySelector(".fighter-conditions").innerHTML=s.conditions.map(c=>'<span>'+esc(c)+'</span>').join("");
     const effect=el.querySelector(".fighter-effect");effect.textContent="";
@@ -827,8 +827,26 @@
     }
    }catch(_){state=null;}
    if(!state)state=initial();
+   let restored=[];
+   if(!state.spellSlotsRestored){
+    const affected={"bard":[3,6,14],"cleric":[1,2,6,8,17],"druid":[2,6,10,14],"paladin":[3,7,15,18,20],"ranger":[3,7,11,15],"sorcerer":[1,6,14,18],"warlock":[1,6,10,14],"wizard":[2,6,10,14]};
+    for(const h of state.party){
+      if((affected[h.cls]||[]).includes(Number(h.level))){
+        const c=D.classes[h.cls];
+        h.spells=h.spells||[];
+        const hasClassSpell=h.spells.some(id=>{const s=E.findSpell(S,id);return s&&s.classes.includes(c.name);});
+        if(!hasClassSpell){
+          const recommended=E.defaults(D,S,h.cls,Number(h.level),h.name,h.species).spells;
+          const extra=recommended.filter(id=>!h.spells.includes(id));
+          if(extra.length){h.spells.push(...extra);h.slots=E.slotsFor(D,h);restored.push(h.name);}
+        }
+      }
+    }
+    state.spellSlotsRestored=true;
+    try{localStorage.setItem(KEY,JSON.stringify(state));}catch(_){}
+   }
    renderParty();renderBuilder();renderMonsterOptions();renderEncounter();bind();
-   $("arena").hidden=false;$("a-loading").hidden=true;status("");
+   $("arena").hidden=false;$("a-loading").hidden=true;status(restored.length?"Restored recommended spells for "+restored.join(", ")+", whose spell slots were missing before.":"");
    // Monster skill details are loaded only if the visitor opens the check tester.
    $("tab-checks").addEventListener("click",()=>{
      if(Object.keys(skillDetails).length)return;
